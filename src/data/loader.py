@@ -1,67 +1,58 @@
+"""Load IEEE-CIS CSVs into MySQL using native LOAD DATA LOCAL INFILE."""
+
 import os
 import pandas as pd
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
 
-
 load_dotenv()
 
 
-def load_csv_to_mysql(csv_file, table_name, engine):
-    """Create table schema from sample and bulk load full CSV."""
+def load_csv_fast(csv_path, table_name, engine):
+    """Load CSV into MySQL using native bulk loader."""
+    print(f"\nLoading {csv_path} -> {table_name}")
 
-    print(f"\nLoading {table_name}...")
+    # Read 1000 rows just to infer the schema
+    print("  Inferring schema from sample...")
+    sample = pd.read_csv(csv_path, nrows=1000)
+    print(f"  {sample.shape[1]} columns detected")
 
-    # Read a small sample to infer schema
-    sample_df = pd.read_csv(csv_file, nrows=1000)
+    # Create empty table with proper schema
+    print(f"  Creating empty table '{table_name}'...")
+    sample.head(0).to_sql(table_name, engine, if_exists="replace", index=False)
 
-    # Replace existing table with fresh schema
-    sample_df.head(0).to_sql(
-        table_name,
-        engine,
-        if_exists="replace",
-        index=False
-    )
+    # Bulk load full CSV using MySQL native loader
+    print(f"  Bulk loading...")
+    abs_path = os.path.abspath(csv_path).replace("\\", "/")
 
-    # Convert Windows paths to MySQL-friendly format
-    csv_path = os.path.abspath(csv_file).replace("\\", "/")
-
-    load_sql = f"""
-    LOAD DATA LOCAL INFILE '{csv_path}'
-    INTO TABLE {table_name}
-    FIELDS TERMINATED BY ','
-    ENCLOSED BY '"'
-    LINES TERMINATED BY '\n'
-    IGNORE 1 LINES
+    sql = f"""
+        LOAD DATA LOCAL INFILE '{abs_path}'
+        INTO TABLE {table_name}
+        FIELDS TERMINATED BY ','
+        OPTIONALLY ENCLOSED BY '"'
+        LINES TERMINATED BY '\r\\n'
+        IGNORE 1 ROWS
     """
 
-    with engine.begin() as conn:
-        conn.execute(text(load_sql))
+    with engine.connect() as conn:
+        conn.execute(text(sql))
+        conn.commit()
 
-    print(f"Finished loading {table_name}")
+        count = conn.execute(text(f"SELECT COUNT(*) FROM {table_name}")).scalar()
+        print(f"  Done. {count:,} rows loaded.")
 
 
 def main():
-    database_url = os.getenv("DATABASE_URL")
-
+    # Client-side local_infile must also be enabled
     engine = create_engine(
-        database_url,
+        os.getenv("DATABASE_URL"),
         connect_args={"local_infile": 1}
     )
 
-    load_csv_to_mysql(
-        "data/raw/train_transaction.csv",
-        "transactions",
-        engine
-    )
+    load_csv_fast("data/preprocessed/txn_cleaned.csv", "transactions", engine)
+    load_csv_fast("data/preprocessed/idt_cleaned.csv", "identity", engine)
 
-    load_csv_to_mysql(
-        "data/raw/train_identity.csv",
-        "identity",
-        engine
-    )
-
-    print("\nAll tables loaded successfully.")
+    print("\nAll done.")
 
 
 if __name__ == "__main__":

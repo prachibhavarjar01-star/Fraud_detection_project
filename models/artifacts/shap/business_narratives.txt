@@ -1,0 +1,27 @@
+TOP FRAUD CASE
+=================================================================
+MODEL PREDICTION: 100.0% fraud probability
+
+TOP CONTRIBUTING FACTORS:
+  1. ^ V258 = 5 (increased fraud risk by 1.636)
+  2. ^ C1 = 6 (increased fraud risk by 1.387)
+  3. v day_number = 163 (decreased fraud risk by 0.612)
+  4. ^ C13 = 1 (increased fraud risk by 0.602)
+  5. ^ C11 = 5 (increased fraud risk by 0.489)
+
+BUSINESS INTERPRETATION:
+Among the top 5 factors, 4 increased the predicted fraud risk and 1 decreased it.
+
+TOP FALSE-POSITIVE CASE
+=================================================================
+MODEL PREDICTION: 99.8% fraud probability
+
+TOP CONTRIBUTING FACTORS:
+  1. ^ C1 = 12 (increased fraud risk by 1.827)
+  2. ^ C11 = 7 (increased fraud risk by 0.647)
+  3. ^ C8 = 5 (increased fraud risk by 0.473)
+  4. ^ C6 = 5 (increased fraud risk by 0.467)
+  5. ^ hour_of_day = 7 (increased fraud risk by 0.410)
+
+BUSINESS INTERPRETATION:
+Among the top 5 factors, 5 increased the predicted fraud risk and 0 decreased it.
